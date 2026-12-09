@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Петушиный киллер VR — Rooster Tag</title>
+<meta name="description" content="Аркадная VR-игра с поддержкой Meta Quest, телефонов и компьютеров">
+<meta name="theme-color" content="#0e1424">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css"></head><body>
+<main id="card" role="dialog" aria-labelledby="title">
+  <div class="eyebrow">ROOSTER TAG · ARCADE VR</div>
+  <h1 id="title">🐓 Петушиный киллер</h1>
+  <p class="lead">Гнилые петухи охотятся на тебя. Бей их, вырывай конечности и выкалывай глаза, пока не началась следующая волна.</p>
+  <div class="menu-row"><label for="locsel">Стартовая локация</label><select id="locsel"></select></div>
+  <div id="deviceHint" class="device-hint" role="status">Проверяю возможности устройства…</div>
+  <div class="actions"><button id="go" class="primary" hidden>🥽 Войти в VR</button><button id="flatbtn" class="primary">▶ Играть на экране</button></div>
+  <section class="multiplayer-box" aria-labelledby="multiplayerTitle">
+    <div class="section-heading"><h2 id="multiplayerTitle">🌐 Мультиплеер</h2><span id="roomState" class="room-state">Одиночная игра</span></div>
+    <p class="section-copy">Создай комнату и отправь друзьям одну ссылку. До старта игры можно сменить код комнаты.</p>
+    <div class="room-controls"><input id="roomInput" maxlength="24" inputmode="text" autocomplete="off" spellcheck="false" placeholder="код комнаты" aria-label="Код комнаты"><button id="roomJoin" class="secondary">Войти</button></div>
+    <div class="room-actions"><button id="roomCopy" class="subtle" disabled>🔗 Копировать приглашение</button><button id="roomLeave" class="subtle" hidden>Выйти из комнаты</button></div>
+    <p id="roomStatus" class="room-status" role="status">Одиночный режим. Введи код, чтобы играть с друзьями.</p>
+  </section>
+  <div class="menu-links"><button id="startHelp" class="subtle">Как играть</button><button id="resetRecord" class="subtle">Сбросить рекорд</button></div>
+  <p id="msg" class="menu-msg" role="status"></p>
+  <details class="quick-rules"><summary>Коротко о режимах</summary><p><b>Quest 3S:</b> отталкивайся руками, хватай конечности боковой кнопкой. Стик — поворот и комфортное перемещение. A/X — локация, B/Y — подсказки.</p><p><b>Телефон:</b> верхняя треть — взгляд, нижние половины — руки. Потяни и отпусти палец, чтобы оттолкнуться; тап по врагу — атака.</p><p><b>ПК:</b> WASD/стрелки — ходьба, мышь — взгляд, клик — атака, Space — прыжок, R — локация, H — помощь, P — пауза.</p></details>
+</main>
+
+<div id="help" hidden aria-hidden="true"><div class="look-zone">Взгляд: веди пальцем в верхней части экрана<br><b>Тап по врагу — удар</b></div><div class="hand-zone left">Левая рука<br>Потяни палец на себя и отпусти</div><div class="hand-zone right">Правая рука<br>Потяни палец на себя и отпусти</div></div>
+<button id="helpb" class="game-button help-button" hidden aria-label="Подсказки">?</button>
+<button id="locb" class="game-button location-button" hidden>⟳ Локация</button>
+<button id="pauseb" class="game-button pause-button" hidden aria-label="Пауза">Ⅱ</button>
+<div id="touchHint" hidden>Проведи внизу, чтобы двигаться руками · тапни врага для атаки</div>
+<div id="pauseOverlay" hidden><div><strong>Пауза</strong><span>Нажми P или кнопку Ⅱ, чтобы продолжить</span></div></div>
+<div id="orientation" hidden>Поверни устройство горизонтально для лучшего обзора</div>
+
+<section id="helpP" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <button id="helpx" class="close-button" aria-label="Закрыть">×</button><h2 id="helpTitle">Как играть</h2>
+  <h3>🥽 Meta Quest 3 / 3S</h3><p>Двигайся отталкиванием рук от пола и стен. Боковая кнопка — хват: схвати лапу или руку врага и потяни. Отпусти кнопку, чтобы бросить оторванную конечность. Быстрый взмах — удар, касание глаза — выколоть его.</p><p><b>Стик левой руки:</b> комфортное перемещение. <b>Стик правой:</b> поворот на 45°. <b>A/X:</b> следующая локация. <b>B/Y:</b> эта панель.</p>
+  <h3>📱 Телефон / планшет</h3><p>Верхняя треть экрана — взгляд. Внизу слева и справа — две руки: потяни палец на себя и отпусти, чтобы оттолкнуться. Тап по врагу — удар, по голове — глаз, по лапе или руке — оторвать. Кнопки сверху открывают помощь и меняют локацию.</p>
+  <h3>🖥 Компьютер</h3><p><b>WASD / стрелки</b> — ходьба, <b>мышь</b> — взгляд, <b>клик</b> — атака, <b>Space</b> — прыжок. В начале игры мышь захватывается для удобного обзора; Esc освобождает её. <b>R</b> — локация, <b>H</b> — помощь, <b>P</b> — пауза.</p>
+  <h3>🌐 Мультиплеер</h3><p>В меню введи одинаковый код комнаты на всех устройствах и нажми «Войти». Каждый игрок открывает свою ссылку по HTTPS. Игроки видны в мире; через несколько секунд один из них становится «киллером». Коснись соперника, чтобы передать роль. Хозяин комнаты выбирает локацию.</p>
+  <h3>🎯 Цель</h3><p>Слепой враг перестаёт видеть тебя. Чем опаснее петух, тем больше очков. Каждые 400 очков — новая локация. Лучший результат сохраняется на этом устройстве.</p>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+</body></html>
