@@ -11,7 +11,7 @@ function peerRoom(code,onStatus){
     if(closed)return;isHost=true;report('connecting','Создаём комнату «'+roomCode+'»…');peer=new Peer(hostId);
     peer.on('open',id=>{myId=id;report('ready','Комната открыта · код «'+roomCode+'»')});
     peer.on('connection',c=>{
-      c.on('open',()=>{conns.set(c.peer,c);const snap={};pres.forEach((v,k)=>snap[k]=v.p);snap[myId]=mine;send(c,{snap});report('online','Игроков в комнате: '+(conns.size+1))});
+      c.on('open',()=>{conns.set(c.peer,c);pres.set(c.peer,{p:{state:'lobby'},t:Date.now()});const snap={};pres.forEach((v,k)=>snap[k]=v.p);snap[myId]=mine;send(c,{snap});report('online','Игроков в комнате: '+(conns.size+1))});
       c.on('data',m=>{if(m&&m.p&&typeof m.p==='object'){pres.set(c.peer,{p:m.p,t:Date.now()});conns.forEach((o,k)=>{if(k!==c.peer)send(o,{id:c.peer,p:m.p})})}});
       c.on('close',()=>{conns.delete(c.peer);pres.delete(c.peer);conns.forEach(o=>send(o,{left:c.peer}));report('online','Игроков в комнате: '+(conns.size+1))});
       c.on('error',again);
@@ -33,7 +33,8 @@ function peerRoom(code,onStatus){
   becomeHost();
   return{
     code:roomCode,
-    peers(){const now=Date.now(),a=[{peer:myId,kind:'viewer',isMe:true,sameTab:true,guest:false,by:null,presence:mine,updatedAt:now}];
+    isHost(){return isHost},
+    peers(){const now=Date.now(),a=[{peer:myId,kind:'viewer',isMe:true,host:isHost,sameTab:true,guest:false,by:null,presence:mine,updatedAt:now}];
       pres.forEach((v,k)=>{if(now-v.t>5000){pres.delete(k);return}a.push({peer:k,kind:'viewer',isMe:false,sameTab:false,guest:false,by:null,presence:v.p,updatedAt:v.t})});return a},
     presence(patch){for(const k in patch){if(patch[k]===null)delete mine[k];else mine[k]=patch[k]}
       if(isHost)conns.forEach(c=>send(c,{id:myId,p:mine}));else send(hostConn,{p:mine});return Promise.resolve()},
