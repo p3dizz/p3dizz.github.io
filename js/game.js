@@ -9,6 +9,7 @@ rig.add(cam);S.add(rig);cam.position.y=1.6;cam.rotation.order='YXZ';
 const hemi=new THREE.HemisphereLight(0xffffff,0x445544,.9),sun=new THREE.DirectionalLight(0xffffff,.8);S.add(hemi);
 sun.position.set(14,26,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:70});S.add(sun);
 const T1=new V(),T2=new V(),v=new V(),M2=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
+const headWorld=()=>{rig.updateMatrixWorld(true);return cam.getWorldPosition(new V())};
 /* ---------- текстуры ---------- */
 function ctex(w,h,fn,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.anisotropy=4;t.encoding=THREE.sRGBEncoding;return t}
 function noise(x,w,h,col,n,a){x.fillStyle=hex(col);x.fillRect(0,0,w,h);for(let i=0;i<n;i++){x.fillStyle='rgba('+(rf()<.5?'0,0,0':'255,255,255')+','+rf()*a+')';const s=1+rf()*3;x.fillRect(rf()*w,rf()*h,s,s)}}
@@ -85,13 +86,15 @@ function mkKiller(ti){const T=KT[ti],g=new THREE.Group(),m=new THREE.MeshStandar
   [['armL',-1],['armR',1]].forEach(([nm,s])=>limb(nm,s*.38,.05,-.1,new V(0,0,-.5),'z',lg=>{mk(lg,new THREE.BoxGeometry(.1,.12,1.1),M2(0x555555),0,0,-.52);mk(lg,new THREE.BoxGeometry(.12,.14,1.12),tm,0,0,-.52);mk(lg,new THREE.BoxGeometry(.22,.22,.28),M2(0xd05a1a),0,0,0);lg.userData.sawTex=sawTex}))}
  else[['armL',-1],['armR',1]].forEach(([nm,s])=>limb(nm,s*.3,.12,-.05,new V(0,-.16,0),'y',lg=>{mk(lg,new THREE.BoxGeometry(.07,.32,.07),m,0,-.16,0);mk(lg,new THREE.ConeGeometry(.04,.1,5),bone,0,-.36,0,Math.PI)}));
  g.scale.setScalar(T.sz);g.userData={T,hp:T.hp,eyes,ok:[1,1],has,limbs,stump,dir:new V(rf()-.5,0,rf()-.5).normalize(),wt:0,cd:0,hc:0,stun:0,flash:0,mat:m,sawTex};return g}
-function mkHandModel(side){const g=new THREE.Group(),skin=M2(0xe9b88f),band=M2(side<0?0x2a6fdb:0xe02020);
- const palm=new THREE.Mesh(new THREE.SphereGeometry(.045,14,10),skin);palm.scale.set(1,.45,1.1);palm.castShadow=true;g.add(palm);
- const wr=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.03,10),band);wr.rotation.x=Math.PI/2;wr.position.z=.05;g.add(wr);
- const fingers=[-.03,-.01,.01,.03].map(x=>{const f=new THREE.Group();f.position.set(x,0,-.045);const a=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.04,6),skin);a.rotation.x=Math.PI/2;a.position.z=-.02;f.add(a);
-  const b=new THREE.Group();b.position.z=-.04;const c=new THREE.Mesh(new THREE.CylinderGeometry(.008,.007,.03,6),skin);c.rotation.x=Math.PI/2;c.position.z=-.015;b.add(c);f.add(b);f.userData.b=b;g.add(f);return f});
- const th=new THREE.Group();th.position.set(-side*.04,0,-.015);const tm=new THREE.Mesh(new THREE.CylinderGeometry(.01,.009,.045,6),skin);tm.rotation.x=Math.PI/2;tm.position.z=-.02;th.add(tm);g.add(th);
- g.userData={fingers,th};return g}
+function mkHandModel(side){const g=new THREE.Group(),skin=M2(0xe9b88f),knuckle=M2(0xd89c76),nail=M2(0xf8d8bd),band=M2(side<0?0x328dff:0xff663f);
+ const oval=(parent,mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m};
+ oval(g,skin,0,0,0,.053,.025,.065);oval(g,skin,-side*.025,-.009,.018,.032,.025,.042);
+ const wrist=new THREE.Mesh(new THREE.CylinderGeometry(.031,.037,.065,12),skin);wrist.rotation.x=Math.PI/2;wrist.position.z=.077;wrist.castShadow=true;g.add(wrist);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.028,12),band);cuff.rotation.x=Math.PI/2;cuff.position.z=.105;cuff.castShadow=true;g.add(cuff);
+ const segment=(parent,length,radius)=>{oval(parent,skin,0,0,-length/2,radius,radius,length/2+radius*.35);oval(parent,knuckle,0,.003,0,radius*1.03,radius*.85,radius);const next=new THREE.Group();next.position.z=-length;parent.add(next);return next};
+ const fingers=[-.038,-.013,.013,.038].map((x,i)=>{const f=new THREE.Group();f.position.set(x,.001,-.046+Math.abs(x)*.23);f.rotation.y=-x*1.4;g.add(f);const index=side<0?3-i:i,length=[.04,.045,.041,.032][index],b=segment(f,length,.012),tip=segment(b,length*.65,.0105);segment(tip,length*.48,.009);oval(tip,nail,0,.008,-length*.28,.006,.0025,.009);f.userData={b,tip,index:index===0,spread:f.rotation.y};return f});
+ const th=new THREE.Group();th.position.set(-side*.047,-.006,.012);th.rotation.y=side*.85;th.rotation.z=side*.28;g.add(th);const thumbTip=segment(th,.038,.016);segment(thumbTip,.029,.013);oval(thumbTip,nail,0,.011,-.018,.008,.003,.01);
+ g.userData={fingers,th,thumbTip};return g}
 const vis=o=>{while(o){if(!o.visible)return false;o=o.parent}return true};
 const bl=[],dec=[],blg=new THREE.SphereGeometry(.018,6,4),blm=new THREE.MeshBasicMaterial({color:0x9a0f14}),dcg=new THREE.CircleGeometry(1,10),dcm=new THREE.MeshBasicMaterial({color:0x5e0a0e,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),bg=new THREE.CylinderGeometry(.02,.02,.14,5),bm=M2(0xe8e2cc);
 function blood(p,n,sp){sp=sp||3;for(let k=0;k<n&&bl.length<170;k++){const d=new THREE.Mesh(blg,blm);d.position.copy(p);d.userData={v:new V((rf()-.5)*sp,rf()*sp*.9,(rf()-.5)*sp),life:2};S.add(d);bl.push(d)}}
@@ -110,10 +113,10 @@ const msg=s=>{msgS=s;msgT=2.2;const el=$('msg');if(el)el.textContent=s},playing=
 function saveBest(){if(score<=best)return;best=score;try{localStorage.setItem('rooster-tag-best',String(best))}catch(e){}}
 function unlockAudio(){if(audio){if(audio.state==='suspended')audio.resume();return}try{audio=new(window.AudioContext||window.webkitAudioContext)()}catch(e){audio=null}}
 function sfx(kind){if(!audio)return;const now=audio.currentTime,tab={hit:[150,.045,'square'],eye:[420,.08,'triangle'],kill:[90,.16,'sawtooth'],hurt:[70,.18,'sawtooth'],jump:[240,.06,'sine'],next:[520,.15,'triangle']}[kind]||[220,.04,'sine'];try{const o=audio.createOscillator(),g=audio.createGain();o.type=tab[2];o.frequency.setValueAtTime(tab[0],now);o.frequency.exponentialRampToValueAtTime(Math.max(35,tab[0]*.55),now+tab[1]);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.07,now+.008);g.gain.exponentialRampToValueAtTime(.0001,now+tab[1]);o.connect(g).connect(audio.destination);o.start(now);o.stop(now+tab[1]+.02)}catch(e){}}
-function spawnK(ti){const g=mkKiller(ti),sz=KT[ti].sz,px=rig.position.x+cam.position.x,pz=rig.position.z+cam.position.z;let x=0,z=17;
+function spawnK(ti){const g=mkKiller(ti),sz=KT[ti].sz,head=headWorld(),px=head.x,pz=head.z;let x=0,z=17;
  for(let t=0;t<14;t++){const a=rf()*6.283;x=Math.cos(a)*17;z=Math.sin(a)*17;if(Math.hypot(x-px,z-pz)>11&&!blocked(x,z))break}
  g.position.set(x,.5*sz,z);S.add(g);K.push(g)}
-function startRound(){dec.forEach(d=>S.remove(d));dec.length=0;bl.forEach(d=>S.remove(d));bl.length=0;for(let i=deb.length-1;i>=0;i--){S.remove(deb[i]);deb.splice(i,1)}for(const h of xr.concat(fl)){if(h.held){h.c.remove(h.held.lg);h.held=null}h.gr=null}K.forEach(g=>S.remove(g));K.length=0;lives=5;inv=2;dead=0;rig.position.set(0,0,14);v.set(0,0,0);for(let i=0;i<3;i++)spawnK(0)}
+function startRound(){dec.forEach(d=>S.remove(d));dec.length=0;bl.forEach(d=>S.remove(d));bl.length=0;for(let i=deb.length-1;i>=0;i--){S.remove(deb[i]);deb.splice(i,1)}for(const h of xr.concat(fl)){if(h.held){h.c.remove(h.held.lg);h.held=null}h.gr=null;h.has=false;h.touch=false}handMotion.reset();K.forEach(g=>S.remove(g));K.length=0;lives=5;inv=2;dead=0;rig.position.set(0,0,14);v.set(0,0,0);for(let i=0;i<3;i++)spawnK(0)}
 function puff(p,n){for(let k=0;k<n;k++){const f=new THREE.Mesh(pg,pm);f.position.copy(p);f.userData={v:new V((rf()-.5)*4,1+rf()*3,(rf()-.5)*4),w:new V(rf()*8,rf()*8,0),life:1.2};S.add(f);deb.push(f)}}
 function shard(c,sc,life){const d=c.clone();c.getWorldPosition(d.position);c.getWorldQuaternion(d.quaternion);d.scale.multiplyScalar(sc);d.visible=true;d.userData={v:new V((rf()-.5)*5,3+rf()*3,(rf()-.5)*5),w:new V(rf()*12,rf()*12,rf()*12),life};S.add(d);deb.push(d)}
 function debStep(dt){if(myMask&&performance.now()-limbT>15000)myMask=0;
@@ -123,7 +126,7 @@ function buzz(h){try{const g=h.c.userData.gp,a=g&&g.hapticActuators&&g.hapticAct
 const buzzAll=()=>xr.forEach(buzz);
 function killK(g){const u=g.userData;score+=u.T.pts;saveBest();sfx('kill');msg('+'+u.T.pts+' '+u.T.n);g.updateMatrixWorld(true);g.traverse(c=>{if(c.isMesh&&vis(c))shard(c,g.scale.x,3.5)});blood(g.position,45,5);bones(g.position,6);puff(g.position,8);S.remove(g);const i=K.indexOf(g);if(i>=0)K.splice(i,1)}
 function hitK(g,n){const u=g.userData;u.hp-=n;u.flash=.15;u.stun=.25;u.hc=.4;sfx('hit');buzzAll();blood(g.position,10,3);
- T1.set(g.position.x-rig.position.x-cam.position.x,0,g.position.z-rig.position.z-cam.position.z).normalize();g.position.addScaledVector(T1,.7);if(u.hp<=0)killK(g)}
+  const head=headWorld();T1.set(g.position.x-head.x,0,g.position.z-head.z).normalize();g.position.addScaledVector(T1,.7);if(u.hp<=0)killK(g)}
 function popEye(g,i){const u=g.userData;if(!u.ok[i])return;u.ok[i]=0;g.updateMatrixWorld(true);u.eyes[i].getWorldPosition(T2);blood(T2,12,2.5);shard(u.eyes[i],g.scale.x,4);u.eyes[i].visible=false;u.stun=.9;score+=15;saveBest();sfx('eye');msg(u.ok[0]+u.ok[1]?'Глаз! +15':'Оба глаза! +15 — он слепой');buzzAll()}
 const LN={legL:'левую лапу',legR:'правую лапу',armL:'левую руку',armR:'правую руку'};
 function rip(g,nm,h){const u=g.userData,lg=u.limbs[nm];if(!u.has[nm])return;u.has[nm]=0;g.updateMatrixWorld(true);lg.getWorldPosition(T2);blood(T2,30,4.5);u.stump[nm].visible=true;lg.userData.tn.visible=true;
@@ -131,7 +134,7 @@ function rip(g,nm,h){const u=g.userData,lg=u.limbs[nm];if(!u.has[nm])return;u.ha
  if(h){h.c.attach(lg);lg.position.set(0,0,-.02);lg.rotation.set(lg.userData.ext==='z'?0:Math.PI/2,0,0);lg.scale.multiplyScalar(.85);h.held={lg,nm,saw:sawL}}
  else{S.attach(lg);lg.userData.v=new V((rf()-.5)*5,3+rf()*3,(rf()-.5)*5);lg.userData.w=new V(rf()*9,rf()*9,rf()*9);lg.userData.life=9;deb.push(lg)}
  u.hp-=2;u.stun=1;score+=20;msg('Оторвал '+(sawL?'бензопилу':LN[nm])+'! +20');buzzAll();if(u.hp<=0)killK(g)}
-function hurt(g){if(inv>0||dead>0)return;lives--;inv=1.4;flash=.45;sfx('hurt');T1.set(rig.position.x+cam.position.x-g.position.x,0,rig.position.z+cam.position.z-g.position.z).normalize();v.set(T1.x*6,3.5,T1.z*6);buzzAll();msg('Ай! −1 ♥');
+function hurt(g){if(inv>0||dead>0)return;lives--;inv=1.4;flash=.45;sfx('hurt');const head=headWorld();T1.set(head.x-g.position.x,0,head.z-g.position.z).normalize();v.set(T1.x*6,3.5,T1.z*6);buzzAll();msg('Ай! −1 ♥');
   if(lives<=0){lives=0;dead=3;saveBest();score=Math.floor(score*.8)}}
 function kStep(g,dt,px,pz){const u=g.userData,T=u.T;u.cd-=dt;u.stun-=dt;u.flash-=dt;u.hc-=dt;u.mat.emissive.setHex(u.flash>0?0x771111:0);if(u.sawTex&&(u.has.armL||u.has.armR))u.sawTex.offset.x+=dt*6;
  const dx=px-g.position.x,dz=pz-g.position.z,d=Math.hypot(dx,dz)||.01,n=u.ok[0]+u.ok[1],vis=n===2?13:n===1?6.5:0,see=d<vis||d<2.6;
@@ -141,7 +144,7 @@ function kStep(g,dt,px,pz){const u=g.userData,T=u.T;u.cd-=dt;u.stun-=dt;u.flash-
   g.rotation.y=Math.atan2(-u.dir.x,-u.dir.z)}
  g.position.y=.5*T.sz+Math.abs(Math.sin(performance.now()/110+g.id))*.1*T.sz;
  if(d<(T.saw&&(u.has.armL||u.has.armR)?2:.55*T.sz+.35)&&rig.position.y<1.3&&u.cd<=0&&u.stun<=0){u.cd=1;hurt(g)}}
-function combat(dt){const hs=R.xr.isPresenting?xr:fl,px=rig.position.x+cam.position.x,pz=rig.position.z+cam.position.z,sp=v.length();
+function combat(dt){const hs=R.xr.isPresenting?xr:fl,head=headWorld(),px=head.x,pz=head.z,sp=v.length();
  for(const h of hs){if(!h.c.visible)continue;
   if(R.xr.isPresenting){
    if(!h.grip){if(h.held){const lg=h.held.lg,u=lg.userData;S.attach(lg);u.v=new V().copy(h.w).sub(h.wp).divideScalar(dt).clampLength(0,12);u.w=new V(rf()*10,rf()*10,rf()*10);u.life=10;deb.push(lg);h.held=null}h.gr=null}
@@ -163,37 +166,55 @@ function tapAtk(cx,cy){if(dead>0)return false;rc.setFromCamera({x:cx/innerWidth*
  if(hit.object.userData.head||hit.object.userData.eye!==undefined){const i=u.ok[0]?0:u.ok[1]?1:-1;if(i>=0)popEye(o,i);else hitK(o,1)}else hitK(o,1);return true}
 /* ---------- руки и физика ---------- */
 const ball=()=>new THREE.Mesh(new THREE.SphereGeometry(.07,14,10),M2(0xff7a1a));
-function setModel(h,side){if(h.mod)h.c.remove(h.mod);h.side=side;const m=mkHandModel(side);m.position.set(0,-.01,.05);m.rotation.z=-side*.5;h.c.add(m);h.mod=m;h.hm=m.userData}
+function setModel(h,side){if(h.mod)h.c.remove(h.mod);h.side=side;const m=mkHandModel(side);m.position.set(0,-.01,-.02);h.c.add(m);h.mod=m;h.hm=m.userData}
 const mkHand=(c,side)=>{const h={c,prev:new V(),d:new V(),vel:new V(),w:new V(),wp:new V(),touch:false,has:false,grip:false,sq:false,held:null,gr:null,b4:0,b5:0,mod:null,hm:null,side};setModel(h,side);return h};
-const xr=[0,1].map(i=>{const c=R.xr.getController(i);rig.add(c);const h=mkHand(c,i?1:-1);c.addEventListener('squeezestart',()=>h.sq=true);c.addEventListener('squeezeend',()=>h.sq=false);
- c.addEventListener('connected',e=>{c.userData.gp=e.data.gamepad;const sd=e.data.handedness==='left'?-1:1;if(sd!==h.side)setModel(h,sd)});return h});
+const handMotion=new HandLocomotion.Hands();
+const xr=[0,1].map(i=>{const track=R.xr.getControllerGrip(i),c=new THREE.Group();rig.add(track,c);c.visible=false;const h=mkHand(c,i?1:-1);h.track=track;
+ track.addEventListener('squeezestart',()=>h.sq=true);track.addEventListener('squeezeend',()=>h.sq=false);
+ track.addEventListener('connected',e=>{c.userData.gp=e.data.gamepad;const sd=e.data.handedness==='left'?-1:1;if(sd!==h.side)setModel(h,sd);handMotion.reset()});
+ track.addEventListener('disconnected',()=>{c.userData.gp=null;h.sq=h.grip=false;c.visible=false;handMotion.reset()});return h});
 const fl=[0,1].map(i=>{const c=new THREE.Group();c.userData={};rig.add(c);return mkHand(c,i?1:-1)});
 const pc=document.createElement('canvas');pc.width=1024;pc.height=576;
 {const x=pc.getContext('2d');x.fillStyle='rgba(10,15,35,.9)';x.fillRect(0,0,1024,576);x.fillStyle='#ffd23f';x.font='bold 54px system-ui,sans-serif';x.fillText('УПРАВЛЕНИЕ · QUEST 3S',40,80);x.fillStyle='#fff';x.font='35px system-ui,sans-serif';
  ['Двигайся: отталкивайся руками от пола и стен','Хват (боковая кнопка): схвати лапу или руку врага,','потяни от него — оторвёшь. Отпусти хват — бросок','Удар: быстро ударь рукой. Коснись глаза — выколешь','A / X — следующая локация','B / Y — показать или спрятать эту панель'].forEach((t,i)=>x.fillText(t,40,150+i*62))}
 const ptex=new THREE.CanvasTexture(pc);ptex.encoding=THREE.sRGBEncoding;
 const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.9),new THREE.MeshBasicMaterial({map:ptex,transparent:true,fog:false}));panel.position.set(0,1.7,12.4);panel.visible=false;S.add(panel);
-function togglePanel(){if(panel.visible){panel.visible=false;return}const hd=new V().copy(rig.position).add(cam.position);cam.getWorldDirection(T1);panel.position.copy(hd).addScaledVector(T1,1.2);panel.lookAt(hd);panel.visible=true}
+function togglePanel(){if(panel.visible){panel.visible=false;return}const hd=headWorld();cam.getWorldDirection(T1);panel.position.copy(hd).addScaledVector(T1,1.2);panel.lookAt(hd);panel.visible=true}
 function animHands(dt){const vr=R.xr.isPresenting;
- for(const h of vr?xr:fl){let tr,gr;
+  for(const h of vr?xr:fl){let tr,gr;
+   if(vr)h.c.visible=h.track.visible;
   if(vr){const gp=h.c.userData.gp,b=gp&&gp.buttons;tr=b&&b[0]?b[0].value:0;gr=b&&b[1]?b[1].value:(h.sq?1:0);h.grip=gr>.6||h.sq;
    const b4=b&&b[4]&&b[4].pressed?1:0,b5=b&&b[5]&&b[5].pressed?1:0;if(b4&&!h.b4)nextLoc();if(b5&&!h.b5)togglePanel();h.b4=b4;h.b5=b5}
   else{gr=ptr[h===fl[0]?0:1].d?1:.15;tr=gr}
-  h.hm.fingers.forEach((f,i)=>{const c=i?gr:Math.max(tr,gr*.8);f.rotation.x=-c*1.4;f.userData.b.rotation.x=-c*1.2});h.hm.th.rotation.y=h.side*(.5-.4*gr)}}
+   const blend=1-Math.exp(-20*dt);h.hm.fingers.forEach(f=>{const curl=f.userData.index?Math.max(tr,gr*.8):gr;f.rotation.x+=(-curl*1.35-f.rotation.x)*blend;f.userData.b.rotation.x+=(-curl*1.5-f.userData.b.rotation.x)*blend;f.userData.tip.rotation.x+=(-curl*.95-f.userData.tip.rotation.x)*blend;f.rotation.y=f.userData.spread*(1-gr*.7)});h.hm.th.rotation.x+=(-gr*.8-h.hm.th.rotation.x)*blend;h.hm.th.rotation.y+=(h.side*(.85-gr*.55)-h.hm.th.rotation.y)*blend;h.hm.thumbTip.rotation.x+=(-gr*.9-h.hm.thumbTip.rotation.x)*blend}}
 const ptr=[0,1].map(i=>({d:0,ax:0,ay:0,id:null,lx:0,ly:0,r:i?.35:-.35,f:.6}));let look=null;
 function flatHands(dt){const sy=Math.sin(yaw),cy=Math.cos(yaw);cam.rotation.set(pitch,yaw,0);
  ptr.forEach((p,i)=>{if(p.d){p.r=Math.max(-1,Math.min(1,p.r+p.ax*.004));p.f=Math.max(-.4,Math.min(1,p.f-p.ay*.004))}else{const k=Math.min(1,8*dt);p.r+=((i?.35:-.35)-p.r)*k;p.f+=(.6-p.f)*k}
   p.ax=p.ay=0;fl[i].c.position.set(cy*p.r-sy*p.f,p.d?.02:.7,-sy*p.r-cy*p.f)})}
-function physics(dt){const hs=R.xr.isPresenting?xr:fl,P=rig.position,lastY=P.y,lx=P.x,lz=P.z;let any=false;
-  /* Comfort locomotion: the physical hand-push movement stays available in VR,
-     while the stick gives Quest players a reliable option on uneven floors. */
-  if(R.xr.isPresenting){
-    const lh=xr.find(h=>h.side<0),rh=xr.find(h=>h.side>0),lg=lh&&lh.c.userData.gp,rg=rh&&rh.c.userData.gp;
-    const la=lg&&lg.axes||[],ra=rg&&rg.axes||[],ax=Math.abs(la[2]||0)>.12?la[2]:(la[0]||0),ay=Math.abs(la[3]||0)>.12?la[3]:(la[1]||0);
-    if(Math.abs(ax)+Math.abs(ay)>.15){cam.getWorldDirection(T1);T1.y=0;T1.normalize();const right=T2.crossVectors(T1,new V(0,1,0)).normalize(),speed=2.7;P.addScaledVector(T1,-ay*speed*dt);P.addScaledVector(right,ax*speed*dt)}
-    const turn=Math.abs(ra[2]||ra[0]||0);if(turn>.72&&xrTurn<=0){rig.rotation.y+=(ra[2]||ra[0])>0?-Math.PI/4:Math.PI/4;xrTurn=.35}
-    xrTurn-=dt;
-  }else if(flat&&desktop){
+function vrPhysics(dt){
+  const P=rig.position,before=P.clone(),rh=xr.find(h=>h.side>0),gp=rh&&rh.c.userData.gp,axes=gp&&gp.axes||[],turn=axes.length>2?axes[2]:axes[0]||0;
+  if(Math.abs(turn)>.72&&xrTurn<=0){const pivot=headWorld();rig.rotation.y+=turn>0?-Math.PI/4:Math.PI/4;P.add(pivot.sub(headWorld()));handMotion.reset();xrTurn=.35}
+  before.copy(P);
+  xrTurn-=dt;rig.updateMatrixWorld(true);
+  const samples=[];
+  xr.forEach((h,id)=>{h.c.visible=h.track.visible;if(!h.c.visible){h.has=false;h.touch=false;return}h.c.quaternion.copy(h.track.quaternion);samples.push({id,position:h.track.getWorldPosition(new V())})});
+  const movement=handMotion.step(samples,solids,dt);P.add(movement.correction);
+  if(movement.touching)v.set(0,0,0);
+  else{if(movement.launch&&samples.length)v.copy(movement.launch);v.y-=9.8*dt;v.x*=Math.exp(-.3*dt);v.z*=Math.exp(-.3*dt);P.addScaledVector(v,dt)}
+  const eyeOffset=cam.position.clone().applyQuaternion(rig.quaternion),bodyOffset=new V(0,.8,0);
+  const desired=P.clone().add(bodyOffset),body=HandLocomotion.moveSphere(before.clone().add(bodyOffset),desired,solids,.24);
+  P.add(body.point.sub(desired));
+  const fy=floorAt(P.x+eyeOffset.x,P.z+eyeOffset.z,before.y);
+  if(P.y<fy){P.y=fy;v.y=Math.max(0,v.y);v.x*=Math.exp(-8*dt);v.z*=Math.exp(-8*dt)}
+  P.x=Math.max(-19.5-eyeOffset.x,Math.min(19.5-eyeOffset.x,P.x));P.z=Math.max(-19.5-eyeOffset.z,Math.min(19.5-eyeOffset.z,P.z));
+  rig.updateMatrixWorld(true);
+  for(const contact of movement.results){const h=xr[contact.id];if(contact.normal&&!h.touch)buzz(h);h.touch=!!contact.normal;
+    if(h.touch)h.w.copy(contact.point);else h.track.getWorldPosition(h.w);
+    h.c.position.copy(rig.worldToLocal(h.w.clone()));if(!h.has){h.wp.copy(h.w);h.has=true}}
+  handMotion.record(P.clone().sub(before),dt);
+}
+function physics(dt){if(R.xr.isPresenting){vrPhysics(dt);return}const hs=fl,P=rig.position,lastY=P.y,lx=P.x,lz=P.z;let any=false;
+  if(flat&&desktop){
     let fx=0,fz=0;if(keys.KeyW||keys.ArrowUp)fz-=1;if(keys.KeyS||keys.ArrowDown)fz+=1;if(keys.KeyA||keys.ArrowLeft)fx-=1;if(keys.KeyD||keys.ArrowRight)fx+=1;const len=Math.hypot(fx,fz)||1,sp=4.6;
     if(fx||fz){const sy=Math.sin(yaw),cy=Math.cos(yaw);P.x+=(fx/len*cy-fz/len*sy)*sp*dt;P.z+=(-fx/len*sy-fz/len*cy)*sp*dt}
     if((keys.Space||keys.Numpad0)&&P.y<=.04){v.y=5.2;sfx('jump');keys.Space=false;keys.Numpad0=false}
@@ -222,30 +243,31 @@ const LIMBS=[[10],[11],[7,8,9],[2]],avs={},avP={},eul=new THREE.Euler(0,0,0,'YXZ
 function showLimbs(g,m){LIMBS.forEach((ids,b)=>ids.forEach(i=>{const c=g.children[i];if(c)c.visible=!(m>>b&1)}));g.userData.lm=m}
 function tearOff(g,bit){g.updateMatrixWorld(true);LIMBS[bit].forEach(i=>{const c=g.children[i];if(c)shard(c,g.scale.x,7)});puff(g.getWorldPosition(T2).clone(),8);blood(T2,16,3);showLimbs(g,(g.userData.lm|0)|1<<bit)}
 function loseLimb(n){const f=[0,1,2,3].filter(b=>!(myMask>>b&1));if(!f.length)return;const bit=f[rf()*f.length|0];myMask|=1<<bit;limbT=n;
- const t=mkRooster(0xb5532a);t.scale.setScalar(2.6);t.position.copy(rig.position).add(cam.position);t.position.y-=.68;S.add(t);tearOff(t,bit);S.remove(t)}
-function mkAv(){const a=mkRooster(0xb5532a);a.scale.setScalar(2.6);S.add(a);const h=()=>{const m=ball();S.add(m);return m};return{a,hl:h(),hr:h()}}
+ const t=mkRooster(0xb5532a);t.scale.setScalar(2.6);t.position.copy(headWorld());t.position.y-=.68;S.add(t);tearOff(t,bit);S.remove(t)}
+function mkAv(){const a=mkRooster(0xb5532a);a.scale.setScalar(2.6);S.add(a);const h=side=>{const m=mkHandModel(side);S.add(m);return m};return{a,hl:h(-1),hr:h(1)}}
 function net(n){if(!room)return;
   const all=room.peers().filter(q=>q.kind==='viewer');for(const q of all)if(q.isMe&&q.sameTab)myPeer=q.peer;
-  others=all.filter(q=>!q.isMe&&q.presence&&Array.isArray(q.presence.p)&&q.presence.p.length===3&&q.presence.p.every(Number.isFinite));mp=others.length>0;
+  others=all.filter(q=>!q.isMe&&q.presence&&q.presence.state==='playing'&&Array.isArray(q.presence.p)&&q.presence.p.length===3&&q.presence.p.every(Number.isFinite));mp=others.length>0;
   const connected=all.length;
-  if(connected!==roomCount){roomCount=connected;roomUi&&roomUi({state:connected>1?'online':'ready',text:connected>1?'Подключено · игроков: '+connected:'Комната открыта · ждём игроков'})}
+  if(room.isConnected()&&connected!==roomCount){roomCount=connected;roomUi({state:connected>1?'online':'ready',text:connected>1?'Подключено · игроков: '+connected:'Комната открыта · ждём игроков'})}else if(!room.isConnected())roomCount=-1;
   isHost=room.isHost?room.isHost():all.some(q=>q.isMe&&q.host);
   if(n-lastSend>200&&!playing()){lastSend=n;room.presence({state:'lobby',host:isHost?1:0})}
   if(playing()){
-  if(mp&&!isHost){const hostPeer=all.find(q=>!q.isMe&&q.presence&&q.presence.host===1)?.peer;const hq=others.find(q=>q.peer===hostPeer)||others[0];if(hq&&Number.isInteger(hq.presence.loc)&&LOC[hq.presence.loc]&&hq.presence.loc!==loc)build(hq.presence.loc)}
+   if(mp&&!isHost){const hq=others.find(q=>q.host);if(hq&&Number.isInteger(hq.presence.loc)&&LOC[hq.presence.loc]&&hq.presence.loc!==loc)build(hq.presence.loc)}
   for(const q of others){const o=q.presence;if(myPeer&&o.pass===myPeer&&o.ps&&avP[q.peer]!==o.ps){avP[q.peer]=o.ps;iAmIt=true;cool=n+3000;loseLimb(n);rig.position.set(0,0,14);v.set(0,0,0);msg('Тебя убили! Теперь ты киллер')}}
   if(!others.length)iAmIt=false;else{const any=iAmIt||others.some(q=>q.presence.it===1);if(any)noIt=n;else if(n-noIt>2500&&isHost){iAmIt=true;cool=n+2000;noIt=n}}
-  const hd=new V().copy(rig.position).add(cam.position),hs=R.xr.isPresenting?xr:[];
+   const hd=headWorld(),hs=R.xr.isPresenting?xr:[];
   if(iAmIt&&n>cool)for(const q of others){const p=q.presence.p;let dx=hd.x-p[0],dy=hd.y-p[1],dz=hd.z-p[2],hit=dx*dx+dy*dy+dz*dz<.7;
    if(!hit)for(const h of hs)if(h.c.visible){dx=h.w.x-p[0];dy=h.w.y-(p[1]-.68);dz=h.w.z-p[2];if(dx*dx+dy*dy+dz*dz<.6)hit=true}
    if(hit){iAmIt=false;seq++;score+=100;msg('Убийство! +100');room.presence({it:0,pass:q.peer,ps:seq});break}}
-  if(n-lastSend>50){lastSend=n;const r=x=>Math.round(x*100)/100;eul.setFromQuaternion(cam.quaternion,'YXZ');const vh=hs.length&&xr[0].c.visible&&xr[1].c.visible;
-   room.presence({state:'playing',host:isHost?1:0,p:[r(hd.x),r(hd.y),r(hd.z)],y:r(eul.y),h:vh?[r(xr[0].w.x),r(xr[0].w.y),r(xr[0].w.z),r(xr[1].w.x),r(xr[1].w.y),r(xr[1].w.z)]:null,it:iAmIt?1:0,lm:myMask,sc:score,loc})}}
+   if(n-lastSend>50){lastSend=n;const r=x=>Math.round(x*100)/100;eul.setFromQuaternion(cam.getWorldQuaternion(new THREE.Quaternion()),'YXZ');const vh=hs.length&&xr[0].c.visible&&xr[1].c.visible;
+    const hands=hs.slice().sort((a,b)=>a.side-b.side),hq=vh?hands.flatMap(h=>h.c.getWorldQuaternion(new THREE.Quaternion()).toArray().map(r)):null;
+    room.presence({state:'playing',host:isHost?1:0,p:[r(hd.x),r(hd.y),r(hd.z)],y:r(eul.y),h:vh?hands.flatMap(h=>h.w.toArray().map(r)):null,hq,it:iAmIt?1:0,lm:myMask,sc:score,loc})}}
   const seen={};
   for(const q of others){const o=q.presence;if(o.state==='lobby')continue;const p=o.p;seen[q.peer]=1;const a=avs[q.peer]||(avs[q.peer]=mkAv());
   a.a.position.lerp(T1.set(p[0],p[1]-.68,p[2]),.35);a.a.rotation.y=Number.isFinite(o.y)?o.y:0;a.a.children[0].material.color.set(o.it===1?0xe02020:0xb5532a);
   {const lm=Number.isFinite(o.lm)?o.lm&15:0,nb=lm&~(a.lm|0);if(nb)for(let b=0;b<4;b++)if(nb>>b&1)tearOff(a.a,b);a.lm=lm;showLimbs(a.a,lm)}
-  const h=o.h,ok=Array.isArray(h)&&h.length===6&&h.every(Number.isFinite);a.hl.visible=a.hr.visible=ok;if(ok){a.hl.position.set(h[0],h[1],h[2]);a.hr.position.set(h[3],h[4],h[5])}}
+   const h=o.h,ok=Array.isArray(h)&&h.length===6&&h.every(Number.isFinite);a.hl.visible=a.hr.visible=ok;if(ok){a.hl.position.set(h[0],h[1],h[2]);a.hr.position.set(h[3],h[4],h[5]);if(Array.isArray(o.hq)&&o.hq.length===8&&o.hq.every(Number.isFinite)){a.hl.quaternion.fromArray(o.hq).normalize();a.hr.quaternion.fromArray(o.hq,4).normalize()}}}
  for(const k in avs)if(!seen[k]){S.remove(avs[k].a,avs[k].hl,avs[k].hr);delete avs[k]}}
 /* ---------- HUD ---------- */
 const hc=document.createElement('canvas');hc.width=512;hc.height=256;const hx=hc.getContext('2d'),ht=new THREE.CanvasTexture(hc);
@@ -259,12 +281,13 @@ function drawHud(){const w=512;hx.clearRect(0,0,w,256);hx.fillStyle=flash>0?'rgb
 /* ---------- цикл ---------- */
 build(0);let last=performance.now(),acc=0;
 R.setAnimationLoop(()=>{const n=performance.now(),dt=Math.min((n-last)/1000,.05);last=n;
+  if(R.xr.isPresenting)R.xr.getCamera(cam);
   if(playing()&&!paused){inv-=dt;flash-=dt;msgT-=dt;if(flat)flatHands(dt);animHands(dt);physics(dt);
    if(dead>0){dead-=dt;if(dead<=0){startRound();score=score}}
-  else{const px=rig.position.x+cam.position.x,pz=rig.position.z+cam.position.z;K.forEach(g=>kStep(g,dt,px,pz));combat(dt);
+   else{const head=headWorld(),px=head.x,pz=head.z;K.forEach(g=>kStep(g,dt,px,pz));combat(dt);
    spawnT-=dt;if(spawnT<=0){spawnT=.9;if(K.length<Math.min(3+Math.floor(score/250),8)){const mx=Math.min(5,Math.floor(score/120));let ti=Math.floor(Math.pow(rf(),.8)*(mx+1));if(score>=500&&!K.some(g=>g.userData.T.saw)&&rf()<.3)ti=5;spawnK(ti)}}
    if(!mp&&score>=nextAt){nextAt+=400;build((loc+1)%LOC.length);msg('Новая локация: '+LOC[loc].n)}}}
-  if(!paused){net(n);debStep(dt);bloodStep(dt)}sky.position.copy(rig.position);acc+=dt;if(acc>.15){acc=0;drawHud()}
+  net(n);if(!paused){debStep(dt);bloodStep(dt)}sky.position.copy(rig.position);acc+=dt;if(acc>.15){acc=0;drawHud()}
   R.render(S,cam)});
 addEventListener('resize',()=>{if(R.xr.isPresenting)return;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
 /* ---------- меню ---------- */
@@ -281,7 +304,7 @@ try{const savedLoc=Number(localStorage.getItem('rooster-tag-location'));if(Numbe
 /* ---------- комнаты ---------- */
 const roomInput=$('roomInput'),roomJoin=$('roomJoin'),roomCopy=$('roomCopy'),roomLeave=$('roomLeave'),roomState=$('roomState'),roomStatus=$('roomStatus');
 function roomUi(info){
-  const online=info.state==='ready'||info.state==='online';roomState.textContent=online?'Комната онлайн':info.state==='connecting'?'Подключение…':'Одиночная игра';roomState.classList.toggle('online',online);
+  const online=info.state==='ready'||info.state==='online';roomState.textContent=online?'Комната онлайн':info.state==='connecting'?'Подключение…':info.state==='retry'?'Переподключение…':info.state==='error'?'Ошибка связи':'Одиночная игра';roomState.classList.toggle('online',online);
   if(info.text)roomStatus.textContent=info.text;roomCopy.disabled=!roomInput.value;roomLeave.hidden=!roomInput.value;
 }
 function openRoom(){let code=cleanRoomCode(roomInput.value);if(!code)code=Math.random().toString(36).slice(2,8);if(!code)return;location.hash=code;location.reload()}
@@ -294,9 +317,9 @@ flatbtn.onclick=()=>{unlockAudio();const de=document.documentElement;if(de.reque
 const no=()=>{btn.hidden=true;deviceHint.textContent=coarse?'Телефон / планшет · меню готово':'VR не найден · ПК-режим готов';msgEl.textContent=coarse?'Нажми «Играть на экране», когда будешь готов.':'Нажми «Играть на экране» или используй WASD и мышь.'};
 deviceHint.textContent=coarse?'Телефон / планшет · сенсорное управление':'Компьютер · WASD + мышь';
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){btn.hidden=false;deviceHint.textContent='Meta Quest обнаружен · WebXR готов'}else no()}).catch(no);else no();
-btn.onclick=async()=>{try{unlockAudio();const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','hand-tracking']});
- s.addEventListener('end',()=>{flat=false;paused=false;card.hidden=false;$('locb').hidden=true;$('helpb').hidden=true;$('pauseb').hidden=true});await R.xr.setSession(s);flat=false;paused=false;$('locb').hidden=true;$('helpb').hidden=true;$('pauseb').hidden=true;card.hidden=true;setTimeout(()=>{panel.visible=false},40000);score=0;nextAt=400;startRound()}
- catch(e){msgEl.textContent='Не удалось войти в VR: '+(e.message||'проверь HTTPS и браузер Quest')}};
+btn.onclick=async()=>{let session;try{unlockAudio();session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['bounded-floor']});
+ session.addEventListener('end',()=>{handMotion.reset();flat=false;paused=false;rig.rotation.set(0,0,0);cam.position.set(0,1.6,0);cam.rotation.set(pitch,yaw,0);card.hidden=false;fl.forEach(h=>h.c.visible=true);xr.forEach(h=>h.c.visible=false);$('locb').hidden=true;$('helpb').hidden=true;$('pauseb').hidden=true});rig.rotation.set(0,0,0);cam.position.set(0,0,0);cam.rotation.set(0,0,0);await R.xr.setSession(session);fl.forEach(h=>h.c.visible=false);flat=false;paused=false;$('locb').hidden=true;$('helpb').hidden=true;$('pauseb').hidden=true;card.hidden=true;setTimeout(()=>{panel.visible=false},40000);score=0;nextAt=400;startRound()}
+ catch(e){if(session)session.end().catch(()=>{});msgEl.textContent='Не удалось войти в VR: '+(e.message||'проверь HTTPS и браузер Quest')+'. Проверь настройку уровня пола в шлеме.'}};
 const resetRecord=$('resetRecord');resetRecord.onclick=()=>{best=0;try{localStorage.removeItem('rooster-tag-best')}catch(e){}msgEl.textContent='Рекорд сброшен.'};
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
