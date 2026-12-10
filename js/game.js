@@ -218,17 +218,19 @@ const pu=e=>{if(look&&e.pointerId===look.id){if(look.m<12&&performance.now()-loo
 cv.addEventListener('pointerup',pu);cv.addEventListener('pointercancel',pu);
 function nextLoc(){if(mp&&!isHost){msg('Локацию выбирает хозяин комнаты');return}build((loc+1)%LOC.length);msg(LOC[loc].n)}
 /* ---------- мультиплеер ---------- */
-const LIMBS=[[10],[11],[7,8,9],[2]],avs={},avP={},eul=new THREE.Euler(0,0,0,'YXZ');
+const LIMBS=[[10],[11],[7,8,9],[2]],avs={},avP={},eul=new THREE.Euler(0,0,0,'YXZ');let roomCount=-1;
 function showLimbs(g,m){LIMBS.forEach((ids,b)=>ids.forEach(i=>{const c=g.children[i];if(c)c.visible=!(m>>b&1)}));g.userData.lm=m}
 function tearOff(g,bit){g.updateMatrixWorld(true);LIMBS[bit].forEach(i=>{const c=g.children[i];if(c)shard(c,g.scale.x,7)});puff(g.getWorldPosition(T2).clone(),8);blood(T2,16,3);showLimbs(g,(g.userData.lm|0)|1<<bit)}
 function loseLimb(n){const f=[0,1,2,3].filter(b=>!(myMask>>b&1));if(!f.length)return;const bit=f[rf()*f.length|0];myMask|=1<<bit;limbT=n;
  const t=mkRooster(0xb5532a);t.scale.setScalar(2.6);t.position.copy(rig.position).add(cam.position);t.position.y-=.68;S.add(t);tearOff(t,bit);S.remove(t)}
 function mkAv(){const a=mkRooster(0xb5532a);a.scale.setScalar(2.6);S.add(a);const h=()=>{const m=ball();S.add(m);return m};return{a,hl:h(),hr:h()}}
 function net(n){if(!room)return;
- const all=room.peers().filter(q=>q.kind==='viewer');for(const q of all)if(q.isMe&&q.sameTab)myPeer=q.peer;
- others=all.filter(q=>!q.isMe&&q.presence&&Array.isArray(q.presence.p)&&q.presence.p.length===3&&q.presence.p.every(Number.isFinite));mp=others.length>0;
- const ids=others.map(q=>q.peer).concat(myPeer||[]).sort();isHost=!mp||ids[0]===myPeer;
- if(playing()){
+  const all=room.peers().filter(q=>q.kind==='viewer');for(const q of all)if(q.isMe&&q.sameTab)myPeer=q.peer;
+  others=all.filter(q=>!q.isMe&&q.presence&&Array.isArray(q.presence.p)&&q.presence.p.length===3&&q.presence.p.every(Number.isFinite));mp=others.length>0;
+  const connected=all.length;
+  if(connected!==roomCount){roomCount=connected;roomUi&&roomUi({state:connected>1?'online':'ready',text:connected>1?'Подключено · игроков: '+connected:'Комната открыта · ждём игроков'})}
+  isHost=room.isHost?room.isHost():all.some(q=>q.isMe&&q.host);
+  if(playing()){
   if(mp&&!isHost){const hq=others.find(q=>q.peer===ids[0]);if(hq&&Number.isInteger(hq.presence.loc)&&LOC[hq.presence.loc]&&hq.presence.loc!==loc)build(hq.presence.loc)}
   for(const q of others){const o=q.presence;if(myPeer&&o.pass===myPeer&&o.ps&&avP[q.peer]!==o.ps){avP[q.peer]=o.ps;iAmIt=true;cool=n+3000;loseLimb(n);rig.position.set(0,0,14);v.set(0,0,0);msg('Тебя убили! Теперь ты киллер')}}
   if(!others.length)iAmIt=false;else{const any=iAmIt||others.some(q=>q.presence.it===1);if(any)noIt=n;else if(n-noIt>2500&&isHost){iAmIt=true;cool=n+2000;noIt=n}}
@@ -238,8 +240,8 @@ function net(n){if(!room)return;
    if(hit){iAmIt=false;seq++;score+=100;msg('Убийство! +100');room.presence({it:0,pass:q.peer,ps:seq});break}}
   if(n-lastSend>50){lastSend=n;const r=x=>Math.round(x*100)/100;eul.setFromQuaternion(cam.quaternion,'YXZ');const vh=hs.length&&xr[0].c.visible&&xr[1].c.visible;
    room.presence({p:[r(hd.x),r(hd.y),r(hd.z)],y:r(eul.y),h:vh?[r(xr[0].w.x),r(xr[0].w.y),r(xr[0].w.z),r(xr[1].w.x),r(xr[1].w.y),r(xr[1].w.z)]:null,it:iAmIt?1:0,lm:myMask,sc:score,loc})}}
- const seen={};
- for(const q of others){const o=q.presence,p=o.p;seen[q.peer]=1;const a=avs[q.peer]||(avs[q.peer]=mkAv());
+  const seen={};
+  for(const q of others){const o=q.presence;if(o.state==='lobby')continue;const p=o.p;seen[q.peer]=1;const a=avs[q.peer]||(avs[q.peer]=mkAv());
   a.a.position.lerp(T1.set(p[0],p[1]-.68,p[2]),.35);a.a.rotation.y=Number.isFinite(o.y)?o.y:0;a.a.children[0].material.color.set(o.it===1?0xe02020:0xb5532a);
   {const lm=Number.isFinite(o.lm)?o.lm&15:0,nb=lm&~(a.lm|0);if(nb)for(let b=0;b<4;b++)if(nb>>b&1)tearOff(a.a,b);a.lm=lm;showLimbs(a.a,lm)}
   const h=o.h,ok=Array.isArray(h)&&h.length===6&&h.every(Number.isFinite);a.hl.visible=a.hr.visible=ok;if(ok){a.hl.position.set(h[0],h[1],h[2]);a.hr.position.set(h[3],h[4],h[5])}}
@@ -288,7 +290,7 @@ roomLeave.onclick=()=>{if(room&&room.leave)room.leave();location.hash='';locatio
 if(roomInput.value&&window.peerRoom){room=peerRoom(roomInput.value,roomUi);roomUi({state:'connecting',text:'Подключаемся к комнате…'})}else roomUi({state:'offline',text:'Одиночный режим. Введи код, чтобы играть с друзьями.'});
 
 flatbtn.onclick=()=>{unlockAudio();const de=document.documentElement;if(de.requestFullscreen)de.requestFullscreen().catch(()=>{});flat=true;paused=false;card.hidden=true;$('locb').hidden=false;$('helpb').hidden=false;$('pauseb').hidden=true;$('touchHint').hidden=!coarse;score=0;nextAt=400;startRound();$('help').hidden=false;setTimeout(()=>$('help').hidden=true,coarse?6500:4000)};
-const no=()=>{btn.hidden=true;deviceHint.textContent=coarse?'Готово для телефона и планшета · поверни устройство горизонтально':'VR не найден в этом браузере · ПК-режим готов';msgEl.textContent=coarse?'':'Нажми «Играть на экране» или используй WASD и мышь.';if(coarse)flatbtn.click()};
+const no=()=>{btn.hidden=true;deviceHint.textContent=coarse?'Телефон / планшет · меню готово':'VR не найден · ПК-режим готов';msgEl.textContent=coarse?'Нажми «Играть на экране», когда будешь готов.':'Нажми «Играть на экране» или используй WASD и мышь.'};
 deviceHint.textContent=coarse?'Телефон / планшет · сенсорное управление':'Компьютер · WASD + мышь';
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){btn.hidden=false;deviceHint.textContent='Meta Quest обнаружен · WebXR готов'}else no()}).catch(no);else no();
 btn.onclick=async()=>{try{unlockAudio();const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','hand-tracking']});
