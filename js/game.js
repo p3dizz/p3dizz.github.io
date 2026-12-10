@@ -230,8 +230,9 @@ function net(n){if(!room)return;
   const connected=all.length;
   if(connected!==roomCount){roomCount=connected;roomUi&&roomUi({state:connected>1?'online':'ready',text:connected>1?'Подключено · игроков: '+connected:'Комната открыта · ждём игроков'})}
   isHost=room.isHost?room.isHost():all.some(q=>q.isMe&&q.host);
+  if(n-lastSend>200&&!playing()){lastSend=n;room.presence({state:'lobby',host:isHost?1:0})}
   if(playing()){
-  if(mp&&!isHost){const hq=others.find(q=>q.peer===ids[0]);if(hq&&Number.isInteger(hq.presence.loc)&&LOC[hq.presence.loc]&&hq.presence.loc!==loc)build(hq.presence.loc)}
+  if(mp&&!isHost){const hostPeer=all.find(q=>!q.isMe&&q.presence&&q.presence.host===1)?.peer;const hq=others.find(q=>q.peer===hostPeer)||others[0];if(hq&&Number.isInteger(hq.presence.loc)&&LOC[hq.presence.loc]&&hq.presence.loc!==loc)build(hq.presence.loc)}
   for(const q of others){const o=q.presence;if(myPeer&&o.pass===myPeer&&o.ps&&avP[q.peer]!==o.ps){avP[q.peer]=o.ps;iAmIt=true;cool=n+3000;loseLimb(n);rig.position.set(0,0,14);v.set(0,0,0);msg('Тебя убили! Теперь ты киллер')}}
   if(!others.length)iAmIt=false;else{const any=iAmIt||others.some(q=>q.presence.it===1);if(any)noIt=n;else if(n-noIt>2500&&isHost){iAmIt=true;cool=n+2000;noIt=n}}
   const hd=new V().copy(rig.position).add(cam.position),hs=R.xr.isPresenting?xr:[];
@@ -239,7 +240,7 @@ function net(n){if(!room)return;
    if(!hit)for(const h of hs)if(h.c.visible){dx=h.w.x-p[0];dy=h.w.y-(p[1]-.68);dz=h.w.z-p[2];if(dx*dx+dy*dy+dz*dz<.6)hit=true}
    if(hit){iAmIt=false;seq++;score+=100;msg('Убийство! +100');room.presence({it:0,pass:q.peer,ps:seq});break}}
   if(n-lastSend>50){lastSend=n;const r=x=>Math.round(x*100)/100;eul.setFromQuaternion(cam.quaternion,'YXZ');const vh=hs.length&&xr[0].c.visible&&xr[1].c.visible;
-   room.presence({p:[r(hd.x),r(hd.y),r(hd.z)],y:r(eul.y),h:vh?[r(xr[0].w.x),r(xr[0].w.y),r(xr[0].w.z),r(xr[1].w.x),r(xr[1].w.y),r(xr[1].w.z)]:null,it:iAmIt?1:0,lm:myMask,sc:score,loc})}}
+   room.presence({state:'playing',host:isHost?1:0,p:[r(hd.x),r(hd.y),r(hd.z)],y:r(eul.y),h:vh?[r(xr[0].w.x),r(xr[0].w.y),r(xr[0].w.z),r(xr[1].w.x),r(xr[1].w.y),r(xr[1].w.z)]:null,it:iAmIt?1:0,lm:myMask,sc:score,loc})}}
   const seen={};
   for(const q of others){const o=q.presence;if(o.state==='lobby')continue;const p=o.p;seen[q.peer]=1;const a=avs[q.peer]||(avs[q.peer]=mkAv());
   a.a.position.lerp(T1.set(p[0],p[1]-.68,p[2]),.35);a.a.rotation.y=Number.isFinite(o.y)?o.y:0;a.a.children[0].material.color.set(o.it===1?0xe02020:0xb5532a);
