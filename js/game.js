@@ -66,7 +66,7 @@ const KT=[
 {n:'Гнилой',c:0x7d9a52,pts:10,hp:2,sp:5.4,sz:1.15},{n:'Синюшный',c:0x4d8aa0,pts:25,hp:3,sp:5.7,sz:1.25},
 {n:'Бурый',c:0x8e5e38,pts:50,hp:4,sp:6,sz:1.35},{n:'Фиолетовый',c:0x8a5aa6,pts:90,hp:5,sp:6.2,sz:1.45},
 {n:'Чёрный',c:0x30382e,pts:150,hp:7,sp:6.4,sz:1.6},{n:'Бензопила',c:0xa8412e,pts:300,hp:9,sp:6.5,sz:1.7,saw:1}];
-function mkKiller(ti){const T=KT[ti],g=new THREE.Group(),m=new THREE.MeshStandardMaterial({map:rotTex(T.c),roughness:.95}),dk=M2(0x140d0a),bone=M2(0xe8e2cc),fl2=M2(0x7a1015);
+function mkKiller(ti,size=1){const T=KT[ti],g=new THREE.Group(),m=new THREE.MeshStandardMaterial({map:rotTex(T.c),roughness:.95}),dk=M2(0x140d0a),bone=M2(0xe8e2cc),fl2=M2(0x7a1015);
  const mk=(p,geo,mat,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);if(rx||ry||rz)o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;p.add(o);return o};
  const add=(...a)=>mk(g,...a);
  add(new THREE.SphereGeometry(.3,20,14),m,0,0,0).scale.set(1,.9,1.25);
@@ -85,7 +85,7 @@ function mkKiller(ti){const T=KT[ti],g=new THREE.Group(),m=new THREE.MeshStandar
  if(T.saw){sawTex=ctex(32,8,(x,w,h)=>{x.fillStyle='#777';x.fillRect(0,0,w,h);x.fillStyle='#ddd';for(let i=0;i<w;i+=4)x.fillRect(i,0,2,h)},8,1);const tm=new THREE.MeshStandardMaterial({map:sawTex,metalness:.6,roughness:.4});
   [['armL',-1],['armR',1]].forEach(([nm,s])=>limb(nm,s*.38,.05,-.1,new V(0,0,-.5),'z',lg=>{mk(lg,new THREE.BoxGeometry(.1,.12,1.1),M2(0x555555),0,0,-.52);mk(lg,new THREE.BoxGeometry(.12,.14,1.12),tm,0,0,-.52);mk(lg,new THREE.BoxGeometry(.22,.22,.28),M2(0xd05a1a),0,0,0);lg.userData.sawTex=sawTex}))}
  else[['armL',-1],['armR',1]].forEach(([nm,s])=>limb(nm,s*.3,.12,-.05,new V(0,-.16,0),'y',lg=>{mk(lg,new THREE.BoxGeometry(.07,.32,.07),m,0,-.16,0);mk(lg,new THREE.ConeGeometry(.04,.1,5),bone,0,-.36,0,Math.PI)}));
- g.scale.setScalar(T.sz);g.userData={T,hp:T.hp,eyes,ok:[1,1],has,limbs,stump,dir:new V(rf()-.5,0,rf()-.5).normalize(),wt:0,cd:0,hc:0,stun:0,flash:0,mat:m,sawTex};return g}
+ g.scale.setScalar(T.sz*size);g.userData={T,hp:size>1?Infinity:T.hp,eyes,ok:[1,1],has,limbs,stump,dir:new V(rf()-.5,0,rf()-.5).normalize(),wt:0,cd:0,hc:0,stun:0,flash:0,mat:m,sawTex,apocalypseBoss:size>1};return g}
 function mkHandModel(side){const g=new THREE.Group(),skin=M2(0xe9b88f),knuckle=M2(0xd89c76),nail=M2(0xf8d8bd),band=M2(side<0?0x328dff:0xff663f);
  const oval=(parent,mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m};
  oval(g,skin,0,0,0,.053,.025,.065);oval(g,skin,-side*.025,-.009,.018,.032,.025,.042);
@@ -112,7 +112,42 @@ try{best=Number(localStorage.getItem('rooster-tag-best')||0)||0}catch(e){}
 const msg=s=>{msgS=s;msgT=2.2;const el=$('msg');if(el)el.textContent=s},playing=()=>flat||R.xr.isPresenting;
 function saveBest(){if(score<=best)return;best=score;try{localStorage.setItem('rooster-tag-best',String(best))}catch(e){}}
 function unlockAudio(){if(audio){if(audio.state==='suspended')audio.resume();return}try{audio=new(window.AudioContext||window.webkitAudioContext)()}catch(e){audio=null}}
-function sfx(kind){if(!audio)return;const now=audio.currentTime,tab={hit:[150,.045,'square'],eye:[420,.08,'triangle'],kill:[90,.16,'sawtooth'],hurt:[70,.18,'sawtooth'],jump:[240,.06,'sine'],next:[520,.15,'triangle']}[kind]||[220,.04,'sine'];try{const o=audio.createOscillator(),g=audio.createGain();o.type=tab[2];o.frequency.setValueAtTime(tab[0],now);o.frequency.exponentialRampToValueAtTime(Math.max(35,tab[0]*.55),now+tab[1]);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.07,now+.008);g.gain.exponentialRampToValueAtTime(.0001,now+tab[1]);o.connect(g).connect(audio.destination);o.start(now);o.stop(now+tab[1]+.02)}catch(e){}}
+function sfx(kind){if(!audio)return;const now=audio.currentTime,tab={hit:[150,.045,'square'],eye:[420,.08,'triangle'],kill:[90,.16,'sawtooth'],hurt:[70,.18,'sawtooth'],jump:[240,.06,'sine'],next:[520,.15,'triangle'],boom:[65,.7,'sawtooth']}[kind]||[220,.04,'sine'];try{const o=audio.createOscillator(),g=audio.createGain();o.type=tab[2];o.frequency.setValueAtTime(tab[0],now);o.frequency.exponentialRampToValueAtTime(Math.max(35,tab[0]*.55),now+tab[1]);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(kind==='boom'?.14:.07,now+.008);g.gain.exponentialRampToValueAtTime(.0001,now+tab[1]);o.connect(g).connect(audio.destination);o.start(now);o.stop(now+tab[1]+.02)}catch(e){}}
+let apocalypseUntil=0,apocalypseReadyAt=0,apocalypseId=null,apocalypseBossPeer='',apocalypseSeen=new Set();
+function explodeMap(origin){
+ const pieces=[];W.traverse(o=>{if(o.isMesh&&o.geometry.type!=='PlaneGeometry')pieces.push(o)});
+ for(const source of pieces){if(!source.parent)continue;source.updateWorldMatrix(true,false);
+  const debrisPiece=source.clone();source.getWorldPosition(debrisPiece.position);source.getWorldQuaternion(debrisPiece.quaternion);source.getWorldScale(debrisPiece.scale);
+  W.remove(source);debrisPiece.visible=true;debrisPiece.frustumCulled=false;
+  const direction=debrisPiece.position.clone().sub(origin);if(direction.lengthSq()<.01)direction.set(rf()-.5,rf()*.7+.4,rf()-.5);direction.normalize();
+  debrisPiece.userData={v:direction.multiplyScalar(4+rf()*9).add(new V(0,2+rf()*5,0)),w:new V((rf()-.5)*14,(rf()-.5)*14,(rf()-.5)*14),life:3.5+rf()*3};S.add(debrisPiece);deb.push(debrisPiece);
+ }
+ solids.length=0;
+ const ring=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.MeshBasicMaterial({color:0xffa629,transparent:true,opacity:.78,wireframe:true,depthWrite:false}));
+  ring.position.copy(origin);ring.scale.setScalar(.65);ring.userData={wave:1,v:new V(),w:new V(),life:1.1};S.add(ring);deb.push(ring);
+}
+function launchApocalypse(id,killer,position){
+ if(!id||apocalypseSeen.has(id))return false;apocalypseSeen.add(id);if(apocalypseSeen.size>32)apocalypseSeen.delete(apocalypseSeen.values().next().value);
+ apocalypseId=id;apocalypseBossPeer=killer||'';apocalypseUntil=performance.now()+8500;
+ const origin=Array.isArray(position)&&position.length===3&&position.every(Number.isFinite)?new V(...position):headWorld();
+ explodeMap(origin);K.forEach(g=>S.remove(g));K.length=0;
+ const suicide=!room||!room.isConnected()||killer===myPeer;
+ const boss=mkKiller(5,5);boss.position.set(Math.max(-17,Math.min(17,origin.x+3)),boss.scale.y*.5,Math.max(-17,Math.min(17,origin.z-4)));S.add(boss);K.push(boss);
+ iAmIt=suicide;inv=0;if(suicide){lives=0;dead=8.5;saveBest()}
+ sfx('boom');msg(suicide?'САМОУНИЧТОЖЕНИЕ! Карта взорвана — гигантский киллер!':'ГИГАНТСКИЙ КИЛЛЕР! Беги!');
+ for(const h of xr){h.gr=null;h.touch=false}handMotion.reset();
+ return true;
+}
+function triggerApocalypse(){
+ const now=performance.now();if(!playing()||paused||dead>0||apocalypseUntil>now||apocalypseReadyAt>now)return;
+ const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),origin=headWorld();
+ apocalypseReadyAt=now+25000;launchApocalypse(id,myPeer||'',origin.toArray());
+ if(room&&room.isConnected())room.presence({apoc:id,apocAt:origin.toArray(),killer:myPeer||'',big:1});
+}
+function finishApocalypse(){
+ if(!apocalypseUntil)return;apocalypseUntil=0;apocalypseId=null;apocalypseBossPeer='';
+ build(loc);score=Math.floor(score*.8);nextAt=Math.ceil((score+1)/400)*400;msg('Арена восстановлена. Держи лапы наготове!')
+}
 function spawnK(ti){const g=mkKiller(ti),sz=KT[ti].sz,head=headWorld(),px=head.x,pz=head.z;let x=0,z=17;
  for(let t=0;t<14;t++){const a=rf()*6.283;x=Math.cos(a)*17;z=Math.sin(a)*17;if(Math.hypot(x-px,z-pz)>11&&!blocked(x,z))break}
  g.position.set(x,.5*sz,z);S.add(g);K.push(g)}
@@ -120,11 +155,11 @@ function startRound(){dec.forEach(d=>S.remove(d));dec.length=0;bl.forEach(d=>S.r
 function puff(p,n){for(let k=0;k<n;k++){const f=new THREE.Mesh(pg,pm);f.position.copy(p);f.userData={v:new V((rf()-.5)*4,1+rf()*3,(rf()-.5)*4),w:new V(rf()*8,rf()*8,0),life:1.2};S.add(f);deb.push(f)}}
 function shard(c,sc,life){const d=c.clone();c.getWorldPosition(d.position);c.getWorldQuaternion(d.quaternion);d.scale.multiplyScalar(sc);d.visible=true;d.userData={v:new V((rf()-.5)*5,3+rf()*3,(rf()-.5)*5),w:new V(rf()*12,rf()*12,rf()*12),life};S.add(d);deb.push(d)}
 function debStep(dt){if(myMask&&performance.now()-limbT>15000)myMask=0;
- for(let i=deb.length-1;i>=0;i--){const d=deb[i],u=d.userData;u.v.y-=9.8*dt;d.position.addScaledVector(u.v,dt);if(d.position.y<.05){d.position.y=.05;u.v.y*=-.4;u.v.x*=.8;u.v.z*=.8}
-  d.rotation.x+=u.w.x*dt;d.rotation.y+=u.w.y*dt;if((u.life-=dt)<=0){S.remove(d);deb.splice(i,1)}}}
+ for(let i=deb.length-1;i>=0;i--){const d=deb[i],u=d.userData;if(u.wave){const t=1-u.life/1.1;d.scale.setScalar(.65+t*36);d.material.opacity=Math.max(0,.78*(1-t));u.life-=dt}else{u.v.y-=9.8*dt;d.position.addScaledVector(u.v,dt);if(d.position.y<.05){d.position.y=.05;u.v.y*=-.4;u.v.x*=.8;u.v.z*=.8}}
+  d.rotation.x+=u.w.x*dt;d.rotation.y+=u.w.y*dt;if((u.life-=u.wave?0:dt)<=0){S.remove(d);if(u.wave)d.material.dispose();deb.splice(i,1)}}}
 function buzz(h){try{const g=h.c.userData.gp,a=g&&g.hapticActuators&&g.hapticActuators[0];if(a)a.pulse(.6,50)}catch(e){}}
 const buzzAll=()=>xr.forEach(buzz);
-function killK(g){const u=g.userData;score+=u.T.pts;saveBest();sfx('kill');msg('+'+u.T.pts+' '+u.T.n);g.updateMatrixWorld(true);g.traverse(c=>{if(c.isMesh&&vis(c))shard(c,g.scale.x,3.5)});blood(g.position,45,5);bones(g.position,6);puff(g.position,8);S.remove(g);const i=K.indexOf(g);if(i>=0)K.splice(i,1)}
+function killK(g){const u=g.userData;if(u.apocalypseBoss)return;score+=u.T.pts;saveBest();sfx('kill');msg('+'+u.T.pts+' '+u.T.n);g.updateMatrixWorld(true);g.traverse(c=>{if(c.isMesh&&vis(c))shard(c,g.scale.x,3.5)});blood(g.position,45,5);bones(g.position,6);puff(g.position,8);S.remove(g);const i=K.indexOf(g);if(i>=0)K.splice(i,1)}
 function hitK(g,n){const u=g.userData;u.hp-=n;u.flash=.15;u.stun=.25;u.hc=.4;sfx('hit');buzzAll();blood(g.position,10,3);
   const head=headWorld();T1.set(g.position.x-head.x,0,g.position.z-head.z).normalize();g.position.addScaledVector(T1,.7);if(u.hp<=0)killK(g)}
 function popEye(g,i){const u=g.userData;if(!u.ok[i])return;u.ok[i]=0;g.updateMatrixWorld(true);u.eyes[i].getWorldPosition(T2);blood(T2,12,2.5);shard(u.eyes[i],g.scale.x,4);u.eyes[i].visible=false;u.stun=.9;score+=15;saveBest();sfx('eye');msg(u.ok[0]+u.ok[1]?'Глаз! +15':'Оба глаза! +15 — он слепой');buzzAll()}
@@ -135,15 +170,16 @@ function rip(g,nm,h){const u=g.userData,lg=u.limbs[nm];if(!u.has[nm])return;u.ha
  else{S.attach(lg);lg.userData.v=new V((rf()-.5)*5,3+rf()*3,(rf()-.5)*5);lg.userData.w=new V(rf()*9,rf()*9,rf()*9);lg.userData.life=9;deb.push(lg)}
  u.hp-=2;u.stun=1;score+=20;msg('Оторвал '+(sawL?'бензопилу':LN[nm])+'! +20');buzzAll();if(u.hp<=0)killK(g)}
 function hurt(g){if(inv>0||dead>0)return;lives--;inv=1.4;flash=.45;sfx('hurt');const head=headWorld();T1.set(head.x-g.position.x,0,head.z-g.position.z).normalize();v.set(T1.x*6,3.5,T1.z*6);buzzAll();msg('Ай! −1 ♥');
-  if(lives<=0){lives=0;dead=3;saveBest();score=Math.floor(score*.8)}}
+  if(lives<=0){lives=0;dead=apocalypseUntil>performance.now()?Math.max(.1,(apocalypseUntil-performance.now())/1000):3;saveBest();score=Math.floor(score*.8)}}
 function kStep(g,dt,px,pz){const u=g.userData,T=u.T;u.cd-=dt;u.stun-=dt;u.flash-=dt;u.hc-=dt;u.mat.emissive.setHex(u.flash>0?0x771111:0);if(u.sawTex&&(u.has.armL||u.has.armR))u.sawTex.offset.x+=dt*6;
  const dx=px-g.position.x,dz=pz-g.position.z,d=Math.hypot(dx,dz)||.01,n=u.ok[0]+u.ok[1],vis=n===2?13:n===1?6.5:0,see=d<vis||d<2.6;
  if(u.stun<=0){if(see)u.dir.set(dx/d,0,dz/d);else{u.wt-=dt;if(u.wt<=0){u.wt=1.2+rf()*1.5;u.dir.set(rf()-.5,0,rf()-.5).normalize()}}
   const sp=T.sp*(n===0?.7:1)*(see?1:.45)*[.35,.7,1][u.has.legL+u.has.legR],nx=g.position.x+u.dir.x*sp*dt,nz=g.position.z+u.dir.z*sp*dt;
   if(!blocked(nx,nz)){g.position.x=Math.max(-19,Math.min(19,nx));g.position.z=Math.max(-19,Math.min(19,nz))}else u.dir.set(-u.dir.z,0,u.dir.x);
   g.rotation.y=Math.atan2(-u.dir.x,-u.dir.z)}
- g.position.y=.5*T.sz+Math.abs(Math.sin(performance.now()/110+g.id))*.1*T.sz;
- if(d<(T.saw&&(u.has.armL||u.has.armR)?2:.55*T.sz+.35)&&rig.position.y<1.3&&u.cd<=0&&u.stun<=0){u.cd=1;hurt(g)}}
+ g.position.y=.5*g.scale.y+Math.abs(Math.sin(performance.now()/110+g.id))*.1*g.scale.y;
+ const reach=u.apocalypseBoss?Math.max(2.4,g.scale.y*.75):(T.saw&&(u.has.armL||u.has.armR)?2:.55*T.sz+.35);
+ if(d<reach&&rig.position.y<1.3&&u.cd<=0&&u.stun<=0){u.cd=u.apocalypseBoss?.65:1;hurt(g)}}
 function combat(dt){const hs=R.xr.isPresenting?xr:fl,head=headWorld(),px=head.x,pz=head.z,sp=v.length();
  for(const h of hs){if(!h.c.visible)continue;
   if(R.xr.isPresenting){
@@ -153,7 +189,7 @@ function combat(dt){const hs=R.xr.isPresenting?xr:fl,head=headWorld(),px=head.x,
       if(T2.distanceTo(h.w)<.3*k.userData.T.sz+.12){lg.getWorldPosition(T2);h.gr={k,nm,d0:T2.distanceTo(h.w)};buzz(h);break outer}}}
     else{const k=h.gr.k,nm=h.gr.nm;if(!K.includes(k)||!k.userData.has[nm])h.gr=null;else{k.userData.limbs[nm].getWorldPosition(T2);if(T2.distanceTo(h.w)-h.gr.d0>.32){h.gr=null;rip(k,nm,h)}}}}
    if(h.held&&h.held.lg.userData.sawTex)h.held.lg.userData.sawTex.offset.x+=dt*10}}
- for(const g of K.slice()){const u=g.userData,T=u.T;
+ for(const g of K.slice()){const u=g.userData,T=u.T;if(u.apocalypseBoss)continue;
   for(const h of hs){if(!h.c.visible)continue;
    for(let i=0;i<2;i++)if(u.ok[i]){u.eyes[i].getWorldPosition(T2);if(T2.distanceTo(h.w)<.2*T.sz)popEye(g,i)}
    if(u.hp>0&&u.hc<=0&&h.w.distanceTo(g.position)<.55*T.sz+.1+(h.held?.45:0)&&h.w.distanceTo(h.wp)/dt>2.4)hitK(g,h.held?(h.held.saw?3:2):1)}
@@ -184,7 +220,7 @@ function animHands(dt){const vr=R.xr.isPresenting;
   for(const h of vr?xr:fl){let tr,gr;
    if(vr)h.c.visible=h.track.visible;
   if(vr){const gp=h.c.userData.gp,b=gp&&gp.buttons;tr=b&&b[0]?b[0].value:0;gr=b&&b[1]?b[1].value:(h.sq?1:0);h.grip=gr>.6||h.sq;
-   const b4=b&&b[4]&&b[4].pressed?1:0,b5=b&&b[5]&&b[5].pressed?1:0;if(b4&&!h.b4)nextLoc();if(b5&&!h.b5)togglePanel();h.b4=b4;h.b5=b5}
+    const b4=b&&b[4]&&b[4].pressed?1:0,b5=b&&b[5]&&b[5].pressed?1:0;if(b4&&!h.b4){if(gr>.8)triggerApocalypse();else nextLoc()}if(b5&&!h.b5){if(gr>.8)triggerApocalypse();else togglePanel()}h.b4=b4;h.b5=b5}
   else{gr=ptr[h===fl[0]?0:1].d?1:.15;tr=gr}
    const blend=1-Math.exp(-20*dt);h.hm.fingers.forEach(f=>{const curl=f.userData.index?Math.max(tr,gr*.8):gr;f.rotation.x+=(-curl*1.35-f.rotation.x)*blend;f.userData.b.rotation.x+=(-curl*1.5-f.userData.b.rotation.x)*blend;f.userData.tip.rotation.x+=(-curl*.95-f.userData.tip.rotation.x)*blend;f.rotation.y=f.userData.spread*(1-gr*.7)});h.hm.th.rotation.x+=(-gr*.8-h.hm.th.rotation.x)*blend;h.hm.th.rotation.y+=(h.side*(.85-gr*.55)-h.hm.th.rotation.y)*blend;h.hm.thumbTip.rotation.x+=(-gr*.9-h.hm.thumbTip.rotation.x)*blend}}
 const ptr=[0,1].map(i=>({d:0,ax:0,ay:0,id:null,lx:0,ly:0,r:i?.35:-.35,f:.6}));let look=null;
@@ -193,7 +229,7 @@ function flatHands(dt){const sy=Math.sin(yaw),cy=Math.cos(yaw);cam.rotation.set(
   p.ax=p.ay=0;fl[i].c.position.set(cy*p.r-sy*p.f,p.d?.02:.7,-sy*p.r-cy*p.f)})}
 function vrPhysics(dt){
   const P=rig.position,before=P.clone(),rh=xr.find(h=>h.side>0),gp=rh&&rh.c.userData.gp,axes=gp&&gp.axes||[],turn=axes.length>2?axes[2]:axes[0]||0;
-  if(Math.abs(turn)>.72&&xrTurn<=0){const pivot=headWorld();rig.rotation.y+=turn>0?-Math.PI/4:Math.PI/4;P.add(pivot.sub(headWorld()));handMotion.reset();xrTurn=.35}
+ if(Math.abs(turn)>.72&&xrTurn<=0){const pivot=headWorld();rig.rotation.y+=turn>0?-Math.PI/4:Math.PI/4;P.add(pivot.sub(headWorld()));handMotion.reset();xrTurn=.35}
   before.copy(P);
   xrTurn-=dt;rig.updateMatrixWorld(true);
   const samples=[];
@@ -237,7 +273,7 @@ cv.addEventListener('pointermove',e=>{if(desktop&&document.pointerLockElement===
  for(const p of ptr)if(p.d&&p.id===e.pointerId){p.ax+=e.clientX-p.lx;p.ay+=e.clientY-p.ly;p.lx=e.clientX;p.ly=e.clientY}});
 const pu=e=>{if(look&&e.pointerId===look.id){if(look.m<12&&performance.now()-look.t<350)tapAtk(look.x,look.y);look=null}for(const p of ptr)if(p.id===e.pointerId){p.d=0;p.id=null}};
 cv.addEventListener('pointerup',pu);cv.addEventListener('pointercancel',pu);
-function nextLoc(){if(mp&&!isHost){msg('Локацию выбирает хозяин комнаты');return}build((loc+1)%LOC.length);msg(LOC[loc].n)}
+function nextLoc(){if(apocalypseUntil>performance.now()){msg('Арена взорвана — дождись, пока её соберут');return}if(mp&&!isHost){msg('Локацию выбирает хозяин комнаты');return}build((loc+1)%LOC.length);msg(LOC[loc].n)}
 /* ---------- мультиплеер ---------- */
 const LIMBS=[[10],[11],[7,8,9],[2]],avs={},avP={},eul=new THREE.Euler(0,0,0,'YXZ');let roomCount=-1;
 function showLimbs(g,m){LIMBS.forEach((ids,b)=>ids.forEach(i=>{const c=g.children[i];if(c)c.visible=!(m>>b&1)}));g.userData.lm=m}
@@ -250,7 +286,8 @@ function net(n){if(!room)return;
   others=all.filter(q=>!q.isMe&&q.presence&&q.presence.state==='playing'&&Array.isArray(q.presence.p)&&q.presence.p.length===3&&q.presence.p.every(Number.isFinite));mp=others.length>0;
   const connected=all.length;
   if(room.isConnected()&&connected!==roomCount){roomCount=connected;roomUi({state:connected>1?'online':'ready',text:connected>1?'Подключено · игроков: '+connected:'Комната открыта · ждём игроков'})}else if(!room.isConnected())roomCount=-1;
-  isHost=room.isHost?room.isHost():all.some(q=>q.isMe&&q.host);
+   isHost=room.isHost?room.isHost():all.some(q=>q.isMe&&q.host);
+   for(const q of all){const o=q.presence;if(playing()&&o&&o.state==='playing'&&typeof o.apoc==='string'&&Array.isArray(o.apocAt))launchApocalypse(o.apoc,o.killer,o.apocAt)}
   if(n-lastSend>200&&!playing()){lastSend=n;room.presence({state:'lobby',host:isHost?1:0})}
   if(playing()){
    if(mp&&!isHost){const hq=others.find(q=>q.host);if(hq&&Number.isInteger(hq.presence.loc)&&LOC[hq.presence.loc]&&hq.presence.loc!==loc)build(hq.presence.loc)}
@@ -272,21 +309,23 @@ function net(n){if(!room)return;
 /* ---------- HUD ---------- */
 const hc=document.createElement('canvas');hc.width=512;hc.height=256;const hx=hc.getContext('2d'),ht=new THREE.CanvasTexture(hc);
 const hud=new THREE.Mesh(new THREE.PlaneGeometry(.5,.25),new THREE.MeshBasicMaterial({map:ht,transparent:true,depthTest:false,fog:false}));hud.position.set(0,-.33,-.9);hud.renderOrder=999;cam.add(hud);
-function drawHud(){const w=512;hx.clearRect(0,0,w,256);hx.fillStyle=flash>0?'rgba(130,10,10,.88)':'rgba(10,15,35,.78)';hx.fillRect(0,0,w,256);
-  hx.textAlign='left';hx.fillStyle='#ffd23f';hx.font='bold 64px system-ui,sans-serif';hx.fillText('★ '+score,20,76);
-  hx.fillStyle='#ff5a5a';hx.font='bold 44px system-ui,sans-serif';hx.textAlign='right';hx.fillText('♥'.repeat(lives),w-20,70);
-  hx.textAlign='left';hx.fillStyle='#fff';hx.font='30px system-ui,sans-serif';hx.fillText(LOC[loc].n+' · врагов '+K.length+(mp?(iAmIt?' · ТЫ КИЛЛЕР':' · беги'):''),20,126);
-  hx.fillStyle=msgT>0?'#7dff9a':'#aab';hx.fillText(dead>0?'Ты погиб… '+Math.ceil(dead)+' с':msgT>0?msgS:'Бей рукой, выколи глаз!',20,172);
-  hx.font='23px system-ui,sans-serif';hx.fillStyle='#9fd';hx.fillText('Рекорд: '+best,20,212);others.slice().sort((a,b)=>(b.presence.sc|0)-(a.presence.sc|0)).slice(0,1).forEach((q,i)=>hx.fillText('Игрок '+String(q.peer).slice(-3)+': '+(q.presence.sc|0),260,212+i*30));ht.needsUpdate=true}
+function drawHud(){const w=512;hx.clearRect(0,0,w,256);hx.fillStyle=flash>0?'rgba(75,22,18,.92)':'rgba(8,13,16,.86)';hx.fillRect(0,0,w,256);hx.strokeStyle=flash>0?'#ff7045':'#455246';hx.lineWidth=2;hx.strokeRect(1,1,w-2,254);
+  hx.textAlign='left';hx.fillStyle='#a8b8ae';hx.font='500 21px monospace';hx.fillText('SCORE',20,32);hx.fillStyle='#d6ff3f';hx.font='bold 61px monospace';hx.fillText(String(score).padStart(5,'0'),18,96);
+  hx.fillStyle='#9aa8a7';hx.font='500 20px monospace';hx.textAlign='right';hx.fillText('ЖИЗНИ',w-20,31);hx.fillStyle='#ff7045';hx.font='bold 33px system-ui,sans-serif';hx.fillText(lives>0?'♥'.repeat(Math.min(lives,8)):'× 0',w-20,71);
+  hx.textAlign='left';hx.fillStyle='#f3f4ed';hx.font='600 24px system-ui,sans-serif';hx.fillText(LOC[loc].n.toUpperCase()+'  /  '+K.length+' ВРАГОВ',20,133);
+  hx.fillStyle='#72e1db';hx.font='500 20px monospace';hx.fillText('РЕКОРД  '+String(best).padStart(5,'0'),20,171);
+  hx.fillStyle=apocalypseUntil>performance.now()?'#ffad73':msgT>0?'#d6ff3f':'#aab8b2';hx.font='500 20px system-ui,sans-serif';const status=apocalypseUntil>performance.now()?'☄ ГИГАНТСКИЙ КИЛЛЕР · '+Math.ceil((apocalypseUntil-performance.now())/1000)+'с':dead>0?'ТЫ ПОГИБ  /  '+Math.ceil(dead)+'с':msgT>0?msgS:'Бей ладонью · R — ВЗРЫВ';hx.fillText(status,20,221,472);ht.needsUpdate=true}
 /* ---------- цикл ---------- */
 build(0);let last=performance.now(),acc=0;
-R.setAnimationLoop(()=>{const n=performance.now(),dt=Math.min((n-last)/1000,.05);last=n;
-  if(R.xr.isPresenting)R.xr.getCamera(cam);
-  if(playing()&&!paused){inv-=dt;flash-=dt;msgT-=dt;if(flat)flatHands(dt);animHands(dt);physics(dt);
-   if(dead>0){dead-=dt;if(dead<=0){startRound();score=score}}
-   else{const head=headWorld(),px=head.x,pz=head.z;K.forEach(g=>kStep(g,dt,px,pz));combat(dt);
-   spawnT-=dt;if(spawnT<=0){spawnT=.9;if(K.length<Math.min(3+Math.floor(score/250),8)){const mx=Math.min(5,Math.floor(score/120));let ti=Math.floor(Math.pow(rf(),.8)*(mx+1));if(score>=500&&!K.some(g=>g.userData.T.saw)&&rf()<.3)ti=5;spawnK(ti)}}
-   if(!mp&&score>=nextAt){nextAt+=400;build((loc+1)%LOC.length);msg('Новая локация: '+LOC[loc].n)}}}
+ R.setAnimationLoop(()=>{const n=performance.now(),dt=Math.min((n-last)/1000,.05);last=n;
+   if(R.xr.isPresenting)R.xr.getCamera(cam);
+   if(apocalypseUntil&&n>=apocalypseUntil)finishApocalypse();
+   if(playing()&&!paused){inv-=dt;flash-=dt;msgT-=dt;if(flat)flatHands(dt);animHands(dt);physics(dt);
+    const inApocalypse=apocalypseUntil>n;
+    if(dead>0){dead-=dt;if(dead<=0){if(inApocalypse)dead=Math.max(.01,(apocalypseUntil-n)/1000);else if(lives<=0)startRound();else dead=0}}
+    if(dead<=0){const head=headWorld(),px=head.x,pz=head.z;K.forEach(g=>kStep(g,dt,px,pz));combat(dt);
+    if(!inApocalypse){spawnT-=dt;if(spawnT<=0){spawnT=.9;if(K.length<Math.min(3+Math.floor(score/250),8)){const mx=Math.min(5,Math.floor(score/120));let ti=Math.floor(Math.pow(rf(),.8)*(mx+1));if(score>=500&&!K.some(g=>g.userData.T.saw)&&rf()<.3)ti=5;spawnK(ti)}}
+    if(!mp&&score>=nextAt){nextAt+=400;build((loc+1)%LOC.length);msg('Новая локация: '+LOC[loc].n)}}}}
   net(n);if(!paused){debStep(dt);bloodStep(dt)}sky.position.copy(rig.position);acc+=dt;if(acc>.15){acc=0;drawHud()}
   R.render(S,cam)});
 addEventListener('resize',()=>{if(R.xr.isPresenting)return;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
@@ -294,10 +333,10 @@ addEventListener('resize',()=>{if(R.xr.isPresenting)return;cam.aspect=innerWidth
 const btn=$('go'),msgEl=$('msg'),card=$('card'),flatbtn=$('flatbtn'),locsel=$('locsel'),deviceHint=$('deviceHint');
 LOC.forEach((l,i)=>{const o=document.createElement('option');o.value=i;o.textContent='Локация: '+l.n;locsel.appendChild(o)});
 locsel.onchange=()=>{build(+locsel.value);try{localStorage.setItem('rooster-tag-location',locsel.value)}catch(e){}};
-const helpP=$('helpP'),hp=()=>{helpP.hidden=!helpP.hidden;helpP.setAttribute('aria-hidden',String(helpP.hidden))};$('locb').onclick=nextLoc;$('helpb').onclick=hp;$('startHelp').onclick=hp;$('helpx').onclick=hp;
+const helpP=$('helpP'),apocb=$('apocb'),hp=()=>{helpP.hidden=!helpP.hidden;helpP.setAttribute('aria-hidden',String(helpP.hidden))};$('locb').onclick=nextLoc;$('helpb').onclick=hp;$('startHelp').onclick=hp;$('helpx').onclick=hp;apocb.onclick=()=>{unlockAudio();triggerApocalypse()};
 function togglePause(){if(!flat)return;paused=!paused;$('pauseOverlay').hidden=!paused;$('pauseb').textContent=paused?'▶':'Ⅱ';if(!paused)last=performance.now()}
 $('pauseb').onclick=togglePause;
-addEventListener('keydown',e=>{if(e.code==='KeyH'){e.preventDefault();hp()}if(e.code==='KeyR'&&flat&&!paused)nextLoc();if(e.code==='KeyP'&&flat)togglePause();if(e.code==='Escape'&&flat&&document.pointerLockElement===cv&&document.exitPointerLock)document.exitPointerLock();if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Numpad0'].includes(e.code)){keys[e.code]=true;unlockAudio()}});
+addEventListener('keydown',e=>{if(e.code==='KeyH'){e.preventDefault();hp()}if(e.code==='KeyR'&&flat&&!paused&&!e.repeat)triggerApocalypse();if(e.code==='KeyP'&&flat)togglePause();if(e.code==='Escape'&&flat&&document.pointerLockElement===cv&&document.exitPointerLock)document.exitPointerLock();if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Numpad0'].includes(e.code)){keys[e.code]=true;unlockAudio()}});
 addEventListener('keyup',e=>{keys[e.code]=false});
 try{const savedLoc=Number(localStorage.getItem('rooster-tag-location'));if(Number.isInteger(savedLoc)&&LOC[savedLoc]){locsel.value=savedLoc;build(savedLoc)}}catch(e){}
 
@@ -313,12 +352,12 @@ roomCopy.onclick=async()=>{const url=location.href.split('#')[0]+'#'+roomInput.v
 roomLeave.onclick=()=>{if(room&&room.leave)room.leave();location.hash='';location.reload()};
 if(roomInput.value&&window.peerRoom){room=peerRoom(roomInput.value,roomUi);roomUi({state:'connecting',text:'Подключаемся к комнате…'})}else roomUi({state:'offline',text:'Одиночный режим. Введи код, чтобы играть с друзьями.'});
 
-flatbtn.onclick=()=>{unlockAudio();const de=document.documentElement;if(de.requestFullscreen)de.requestFullscreen().catch(()=>{});flat=true;paused=false;card.hidden=true;$('locb').hidden=false;$('helpb').hidden=false;$('pauseb').hidden=true;$('touchHint').hidden=!coarse;score=0;nextAt=400;startRound();$('help').hidden=false;setTimeout(()=>$('help').hidden=true,coarse?6500:4000)};
-const no=()=>{btn.hidden=true;deviceHint.textContent=coarse?'Телефон / планшет · меню готово':'VR не найден · ПК-режим готов';msgEl.textContent=coarse?'Нажми «Играть на экране», когда будешь готов.':'Нажми «Играть на экране» или используй WASD и мышь.'};
+flatbtn.onclick=()=>{unlockAudio();const de=document.documentElement;if(de.requestFullscreen)de.requestFullscreen().catch(()=>{});flat=true;paused=false;card.hidden=true;$('locb').hidden=false;$('helpb').hidden=false;$('pauseb').hidden=false;apocb.hidden=false;$('touchHint').hidden=!coarse;score=0;nextAt=400;startRound();$('help').hidden=false;setTimeout(()=>$('help').hidden=true,coarse?6500:4000)};
+const no=()=>{btn.hidden=true;deviceHint.textContent=coarse?'Телефон / планшет · сенсорное управление готово':'VR не найден · экранный режим готов';msgEl.textContent=coarse?'Нажми «Войти на арену», когда будешь готов.':'Нажми «Войти на арену» или используй WASD и мышь.'};
 deviceHint.textContent=coarse?'Телефон / планшет · сенсорное управление':'Компьютер · WASD + мышь';
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){btn.hidden=false;deviceHint.textContent='Meta Quest обнаружен · WebXR готов'}else no()}).catch(no);else no();
 btn.onclick=async()=>{let session;try{unlockAudio();session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['bounded-floor']});
- session.addEventListener('end',()=>{handMotion.reset();flat=false;paused=false;rig.rotation.set(0,0,0);cam.position.set(0,1.6,0);cam.rotation.set(pitch,yaw,0);card.hidden=false;fl.forEach(h=>h.c.visible=true);xr.forEach(h=>h.c.visible=false);$('locb').hidden=true;$('helpb').hidden=true;$('pauseb').hidden=true});rig.rotation.set(0,0,0);cam.position.set(0,0,0);cam.rotation.set(0,0,0);await R.xr.setSession(session);fl.forEach(h=>h.c.visible=false);flat=false;paused=false;$('locb').hidden=true;$('helpb').hidden=true;$('pauseb').hidden=true;card.hidden=true;setTimeout(()=>{panel.visible=false},40000);score=0;nextAt=400;startRound()}
+ session.addEventListener('end',()=>{handMotion.reset();flat=false;paused=false;rig.rotation.set(0,0,0);cam.position.set(0,1.6,0);cam.rotation.set(pitch,yaw,0);card.hidden=false;fl.forEach(h=>h.c.visible=true);xr.forEach(h=>h.c.visible=false);$('locb').hidden=true;$('helpb').hidden=true;$('pauseb').hidden=true;apocb.hidden=true});rig.rotation.set(0,0,0);cam.position.set(0,0,0);cam.rotation.set(0,0,0);await R.xr.setSession(session);fl.forEach(h=>h.c.visible=false);flat=false;paused=false;$('locb').hidden=true;$('helpb').hidden=true;$('pauseb').hidden=true;apocb.hidden=true;card.hidden=true;setTimeout(()=>{panel.visible=false},40000);score=0;nextAt=400;startRound()}
  catch(e){if(session)session.end().catch(()=>{});msgEl.textContent='Не удалось войти в VR: '+(e.message||'проверь HTTPS и браузер Quest')+'. Проверь настройку уровня пола в шлеме.'}};
 const resetRecord=$('resetRecord');resetRecord.onclick=()=>{best=0;try{localStorage.removeItem('rooster-tag-best')}catch(e){}msgEl.textContent='Рекорд сброшен.'};
 
