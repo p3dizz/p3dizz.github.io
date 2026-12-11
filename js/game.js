@@ -145,7 +145,8 @@ function triggerApocalypse(){
  if(room&&room.isConnected())room.presence({apoc:id,apocAt:origin.toArray(),killer:myPeer||'',big:1});
 }
 function finishApocalypse(){
- if(!apocalypseUntil)return;apocalypseUntil=0;apocalypseId=null;apocalypseBossPeer='';
+ if(!apocalypseUntil)return;const lastApocalypse=apocalypseId;apocalypseUntil=0;apocalypseId=null;apocalypseBossPeer='';
+ if(room&&room.isConnected()&&lastApocalypse)room.presence({apoc:null,apocAt:null,killer:null,big:null});
  build(loc);score=Math.floor(score*.8);nextAt=Math.ceil((score+1)/400)*400;msg('Арена восстановлена. Держи лапы наготове!')
 }
 function spawnK(ti){const g=mkKiller(ti),sz=KT[ti].sz,head=headWorld(),px=head.x,pz=head.z;let x=0,z=17;
